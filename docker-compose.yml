@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  payment-postgres:
+    image: postgres:15-alpine
+    container_name: payment-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: payment_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_payment_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d payment_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  payment-redis:
+    image: redis:7-alpine
+    container_name: payment-redis
+    restart: always
+    ports:
+      - "6389:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: payment-service
+    restart: always
+    ports:
+      - "3099:3000"
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://postgres:postgres_password@payment-postgres:5432/payment_db?schema=public"
+      REDIS_HOST: payment-redis
+      REDIS_PORT: 6379
+      SERVICE_API_SECRET: super-secret-service-token-change-in-prod
+      MOYASAR_API_KEY: sk_test_mock_moyasar_key_12345
+      MOYASAR_BASE_URL: https://api.moyasar.com/v1
+      MOYASAR_WEBHOOK_SECRET: whsec_mock_moyasar_secret_abc123
+      ORDER_SERVICE_URL: http://order-service:4000/api/v1
+    depends_on:
+      payment-postgres:
+        condition: service_healthy
+      payment-redis:
+        condition: service_healthy
+
+volumes:
+  postgres_payment_data:

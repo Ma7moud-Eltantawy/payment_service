@@ -1,0 +1,9 @@
+export enum TransactionType {
+  INITIATED = 'INITIATED',
+  AUTHORIZED = 'AUTHORIZED',
+  CAPTURED = 'CAPTURED',
+  PAID = 'PAID',
+  REFUNDED = 'REFUNDED',
+  VOIDED = 'VOIDED',
+  FAILED = 'FAILED',
+}
